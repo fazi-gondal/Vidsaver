@@ -322,13 +322,22 @@ def App(page: ft.Page):
             route="/",
             appbar=appbar,
             bottom_appbar=ft.BottomAppBar(
-                content=BottomNavBar(active_tab=active_tab, on_select=set_active_tab),
+                content=ft.SafeArea(
+                    content=BottomNavBar(active_tab=active_tab, on_select=set_active_tab),
+                    avoid_intrusions_top=False,
+                    avoid_intrusions_bottom=True,
+                ),
                 bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
                 padding=0,
                 elevation=0,
-                height=68,
             ),
-            controls=[ft.SafeArea(content=main_content, expand=True)],
+            controls=[
+                ft.SafeArea(
+                    content=main_content,
+                    avoid_intrusions_bottom=False,
+                    expand=True,
+                )
+            ],
             can_pop=(active_tab == 0),
             on_confirm_pop=lambda _: set_active_tab(0),
             padding=0,
