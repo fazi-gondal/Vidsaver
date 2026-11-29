@@ -118,7 +118,11 @@ def resolve_short_url(url: str) -> str:
                 )
             }
             response = requests.head(url, headers=headers, allow_redirects=True, timeout=5)
-            if response.url and response.url.startswith(("http://", "https://")):
+            if (
+                response.status_code < 400
+                and response.url
+                and response.url.startswith(("http://", "https://"))
+            ):
                 return response.url
         except Exception:
             pass
@@ -271,12 +275,12 @@ def run_download(
     os.makedirs(target_dir, exist_ok=True)
 
     has_ffmpeg = shutil.which("ffmpeg") is not None
-    # On mobile or systems without ffmpeg, always request pre-muxed video (b[ext=mp4]/b)
-    # so yt-dlp downloads the complete HD video directly without requiring an ffmpeg merge pass.
+    # On mobile or systems without ffmpeg, request pre-muxed video (b[ext=mp4]/b/best)
+    # so yt-dlp downloads a single playable stream without requiring an ffmpeg merge pass.
     if has_ffmpeg:
         format_spec = "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b/best"
     else:
-        format_spec = "b[ext=mp4]/b"
+        format_spec = "b[ext=mp4]/b/best"
 
     ydl_opts: Any = {
         "outtmpl": os.path.join(target_dir, "%(title).100s.%(ext)s"),
@@ -288,32 +292,19 @@ def run_download(
         "writethumbnail": False,
         "noplaylist": True,
         "cachedir": False,
-        "js_runtimes": {},
         "extractor_args": {
             "youtube": {
-                "player_client": ["default", "web_embedded", "-android_vr"],
+                "player_client": ["android", "ios", "web_embedded"],
             }
         },
         "sleep_interval": 0,
         "max_sleep_interval": 0,
-        "socket_timeout": 10,
-        "retries": 2,
-        "fragment_retries": 2,
+        "socket_timeout": 15,
+        "retries": 3,
+        "fragment_retries": 3,
         "concurrent_fragment_downloads": 4,
         "quiet": True,
         "no_warnings": True,
-        "http_headers": {
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/120.0.0.0 Safari/537.36"
-            ),
-            "Accept": (
-                "text/html,application/xhtml+xml,application/xml;"
-                "q=0.9,image/avif,image/webp,*/*;q=0.8"
-            ),
-            "Accept-Language": "en-US,en;q=0.5",
-        },
     }
     del cookie_path  # Cookie-free path avoids stale cookie blocks and parsing overhead.
 

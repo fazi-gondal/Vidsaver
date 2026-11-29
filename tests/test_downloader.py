@@ -66,6 +66,7 @@ def test_resolve_short_url_skips_full_urls(monkeypatch):
 
 def test_resolve_short_url_follows_shorteners(monkeypatch):
     class FakeResp:
+        status_code = 200
         url = "https://www.tiktok.com/@user/video/999"
 
     import requests
@@ -120,6 +121,8 @@ def test_run_download_cookieless_and_format_selection(monkeypatch, tmp_path):
     assert res["engine"] == "yt-dlp"
     assert res["paths"] == [str(out_file)]
     assert "cookiefile" not in captured_opts
-    assert captured_opts["format"] == "b[ext=mp4]/b"
-    assert captured_opts["js_runtimes"] == {}
+    assert captured_opts["format"] == "b[ext=mp4]/b/best"
+    assert captured_opts["extractor_args"] == {
+        "youtube": {"player_client": ["android", "ios", "web_embedded"]}
+    }
     assert captured_opts["cachedir"] is False
