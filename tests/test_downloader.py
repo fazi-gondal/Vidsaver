@@ -78,6 +78,63 @@ def test_resolve_short_url_follows_shorteners(monkeypatch):
     )
 
 
+def test_resolve_short_url_threads_dot_com(monkeypatch):
+    """threads.com share links should be resolved to threads.net so yt-dlp can handle them."""
+
+    class FakeResp:
+        status_code = 200
+        url = "https://www.threads.net/@user/post/abc123"
+
+    import requests
+
+    monkeypatch.setattr(requests, "head", lambda *a, **kw: FakeResp())
+    resolved = downloader.resolve_short_url("https://www.threads.com/@user/post/abc123")
+    assert resolved == "https://www.threads.net/@user/post/abc123"
+    # Confirm threads.net is recognised as Threads platform
+    assert downloader.detect_platform(resolved) == "Threads"
+
+
+def test_snapchat_spotlight_error_message(monkeypatch, tmp_path):
+    """Snapchat Spotlight yt-dlp failures should produce a friendly user message."""
+    import sys
+    import types
+
+    class FakeYDL:
+        def __init__(self, opts):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def extract_info(self, url, download=True):
+            raise Exception("ERROR: [SnapchatSpotlight] Unable to extract next.js data")
+
+    fake_yt_dlp = types.ModuleType("yt_dlp")
+    setattr(fake_yt_dlp, "YoutubeDL", FakeYDL)
+    monkeypatch.setitem(sys.modules, "yt_dlp", fake_yt_dlp)
+    monkeypatch.setattr(downloader.shutil, "which", lambda name: None)
+
+    errors = []
+    res = downloader.run_download(
+        url="https://www.snapchat.com/spotlight/abc123",
+        target_dir=str(tmp_path),
+        cookie_path="",
+        metadata_path="",
+        on_status=lambda _: None,
+        on_progress=lambda _: None,
+        on_finish=lambda: None,
+        on_error=errors.append,
+        page=None,
+    )
+    assert res is None
+    assert len(errors) == 1
+    assert "Spotlight" in errors[0]
+    assert "extractor is broken" in errors[0] or "cannot be downloaded" in errors[0]
+
+
 def test_run_download_cookieless_and_format_selection(monkeypatch, tmp_path):
     captured_opts = {}
     out_file = tmp_path / "Sample Video.mp4"

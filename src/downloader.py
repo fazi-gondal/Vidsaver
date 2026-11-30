@@ -91,6 +91,7 @@ def save_metadata(metadata_path: str, meta: dict):
 SHORT_URL_HOSTS = (
     "vm.tiktok.com",
     "vt.tiktok.com",
+    "threads.com",   # threads.com redirects to threads.net which yt-dlp supports
     "fb.watch",
     "facebook.com/share/",
     "t.co/",
@@ -395,9 +396,33 @@ def run_download(
                     "engine": "Backup HD API",
                 }
 
-        if "timed out" in err_msg.lower():
-            platform = detect_platform(url)
-            on_error(f"Connection to {platform} timed out. If {platform} is blocked or restricted in your region, please enable a VPN and try again.")
+        platform = detect_platform(url)
+        low = err_msg.lower()
+
+        if "timed out" in low or "socket timeout" in low or "read timeout" in low:
+            on_error(
+                f"Connection to {platform} timed out. "
+                "Check your internet connection or try enabling a VPN."
+            )
+        elif platform == "Snapchat" and (
+            "next.js" in low
+            or "unable to extract" in low
+            or "spotlight" in low
+        ):
+            on_error(
+                "Snapchat Spotlight links cannot be downloaded — "
+                "the extractor is broken. Try a regular Snapchat Story link instead."
+            )
+        elif "unsupported url" in low:
+            on_error(
+                f"This {platform} link type is not supported. "
+                "Make sure you're sharing a direct video post link."
+            )
+        elif "private" in low or "login" in low or "authentication" in low:
+            on_error(
+                f"This {platform} video is private or requires a login. "
+                "Only public videos can be downloaded."
+            )
         else:
             on_error(err_msg)
         return None
