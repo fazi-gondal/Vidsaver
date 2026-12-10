@@ -34,13 +34,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Rendered cached `metadata.json` immediately before running a one-time background MediaStore sync.
   - Removed download date from `VideoCard` metadata for a cleaner layout.
 - **Fast Cookieless Downloads** (`src/downloader.py`):
-  - Switched to a cookie-free `yt-dlp` path by default, added `js_runtimes={}`, `extractor_args` (`youtube:player_client=default,web_embedded,-android_vr`), `cachedir=False`, and restricted `resolve_short_url()` to actual shortener domains.
+  - Switched to a cookie-free `yt-dlp` path by default, configured YouTube `extractor_args` (`player_client=["android", "ios", "web_embedded"]`) for Shorts and standard videos, `cachedir=False`, and pre-muxed `b[ext=mp4]/b/best` format fallback when `ffmpeg` is unavailable.
+  - Restricted `resolve_short_url()` to shortener/redirect domains (`vm.tiktok.com`, `vt.tiktok.com`, `threads.com`, `fb.watch`, `t.co/`, `t.snapchat.com`, etc.) so `threads.com` share links resolve to `threads.net`.
 
 ### Fixed
-- Placed `BottomNavBar` inside `ft.BottomAppBar` so it stays beneath the soft keyboard when typing on Android.
+- Placed `BottomNavBar` inside `ft.BottomAppBar` wrapped with `ft.SafeArea` (`avoid_intrusions_top=False`, `avoid_intrusions_bottom=True`) and removed fixed `height` so it stays beneath the soft keyboard and above system navigation bars regardless of gesture settings.
 - Switched to `page.render_views` with `page.on_view_pop` and `can_pop`/`on_confirm_pop` so the Android Back button closes `PlayerView` to Downloads and returns from Downloads to Home instead of exiting the app.
 - Colored the `VideoCard` delete icon in `Downloads` with `theme.PILL_RED`.
 - Managed theme toggle state declaratively inside `App` to prevent `RuntimeError: Frozen controls cannot be updated.`.
+- Added friendly error messages in `run_download()` for Snapchat Spotlight extractor failures, unsupported URLs, private/login-required videos, and connection timeouts.
 - Removed deprecated `InputBorder.NONE` in favor of `NoInputBorder()`, removed unsupported `action_color` from `ft.SnackBar`, and removed thread-unsafe `page.update()` inside `run_download()`.
 
 ## [1.5.0]

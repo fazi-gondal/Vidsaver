@@ -10,11 +10,11 @@ Vidsaver is a cross-platform video downloader built with **Python 3.14** and **F
 - **Nocturnal Studio UI & UX**:
   - Custom `Space Grotesk` and `Inter` typography with tonal surface layering and `1px` subtle borders.
   - System light/dark theme support with a declarative moon/sun theme toggle in the top `AppBar`.
-  - `BottomAppBar` navigation (`Home` & `Downloads`) with hover states and active indicator pill that stays beneath the soft keyboard while typing.
+  - `BottomAppBar` navigation (`Home` & `Downloads`) wrapped in `SafeArea` with hover states and active indicator pill that stays properly positioned above system navigation bars and beneath the soft keyboard while typing.
   - Native `View` stack navigation (`page.render_views`, `on_view_pop`, and `can_pop`/`on_confirm_pop`) so the Android Back button closes the video player to `Downloads` and returns from `Downloads` to `Home` instead of exiting the app.
   - Sunken borderless URL input with clipboard auto-paste on resume/focus, paste/clear actions, and automatic platform detection pill.
   - Compact live progress card with left-to-right progress gradient fill, status pill (`PREPARING`, `DOWNLOADING`, `SAVED`, `ERROR`), and floating completion `SnackBar`.
-- **Smart Format Selection**: Automatically detects `ffmpeg` (`bv*+ba` on desktop) and falls back to pre-muxed `b[ext=mp4]/b` on mobile so Instagram, Facebook, and social downloads work without `ffmpeg`.
+- **Smart Format Selection**: Automatically detects `ffmpeg` (`bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b/best` on desktop) and falls back to pre-muxed `b[ext=mp4]/b/best` on mobile so YouTube Shorts, Instagram, Facebook, and social downloads work without `ffmpeg`.
 - **Android MediaStore Integration**: Publishes finished downloads through `flet-media-scanner` to `Movies/Vidsaver`, making videos appear in the Gallery without broad storage permissions.
 - **Instant Downloads Library & Built-in Player**:
   - Cached library view stays mounted for instant tab switching and zero-reload return from video playback, with one-time background MediaStore sync.
@@ -222,8 +222,8 @@ If you do not have Java or Android Studio locally, run `.github/workflows/genera
 When a link is submitted:
 
 1. The app displays a tonal status card with an active progress bar immediately (first-screen startup is non-blocking, with `yt-dlp` and `requests` pre-warmed in a background thread after first paint).
-2. `yt-dlp` runs **cookie-free** by default with `js_runtimes={}` and `web_embedded` YouTube client fallback in a background thread so the UI stays responsive.
-3. Short share URLs (`vm.tiktok.com`, `vt.tiktok.com`, `fb.watch`, `t.co/`, `t.snapchat.com`, etc.) are resolved automatically while full URLs skip redundant redirects.
+2. `yt-dlp` runs **cookie-free** by default with `player_client=["android", "ios", "web_embedded"]` for YouTube/Shorts in a background thread so the UI stays responsive.
+3. Short and redirect share URLs (`vm.tiktok.com`, `vt.tiktok.com`, `threads.com` → `threads.net`, `fb.watch`, `t.co/`, `t.snapchat.com`, etc.) are resolved automatically while full URLs skip redundant redirects.
 4. Download progress updates the progress bar and gradient fill in real time.
 5. On Android, the finished file is published to MediaStore under `Movies/Vidsaver`.
 6. A floating `SnackBar` confirms completion with a **View** shortcut to Downloads.
@@ -235,6 +235,7 @@ Files are saved with the video's title as the filename — no platform IDs appen
 - **`ModuleNotFoundError: certifi`**: Ensure `certifi`, `charset-normalizer`, `idna`, and `urllib3` are listed in `pyproject.toml` under `[tool.flet.android].dependencies`.
 - **New version will not install over old version**: Caused by a different signing key or previous wrong ABI install. Uninstall the older build once and install the signed `arm64-v8a` APK.
 - **Video does not appear in Gallery**: Vidsaver saves via MediaStore to `Movies/Vidsaver`; some Gallery apps take a few seconds to refresh.
+- **Snapchat Spotlight links fail**: Upstream `yt-dlp` cannot currently extract Snapchat Spotlight Next.js data; regular Snapchat Story links (`t.snapchat.com`) are supported.
 
 ## Documentation & Links
 
